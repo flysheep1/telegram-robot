@@ -5,6 +5,7 @@ import asyncio
 import signal
 from loguru import logger
 from telegram.error import TimedOut, NetworkError
+import httpx
 
 # 配置日志
 logger.add(
@@ -23,6 +24,14 @@ TOKEN = config.get('telegram', 'token')
 # 读取代理配置
 PROXY_ENABLED = config.getboolean('proxy', 'enabled', fallback=False)
 PROXY_URL = config.get('proxy', 'url', fallback='')
+async def AI_chat(message: str, user_id: int) -> str:
+    async with httpx.AsyncClient() as client:
+        response = await client.get(f'http://ecyapi.cn/API/ai_chat.php?message={message}&id={user_id}', timeout=10)
+        result = response.json()
+        return result.get('message')
+
+
+
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
@@ -135,25 +144,18 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "💰 当前云朵: 1975\n"
                 "✅ 签到状态: 已签到\n"
                 "🔥 今日云朵: -250\n"
-                "🎉 本月待领奖品:\n"
-                "1. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "2. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "3. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "4. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "5. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "6. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "7. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"   
-                "8. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "9. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
-                "10. 移动云盘100G云空间月卡（到期时间：2026-06-30）\n"
                 "================="
             )
         else:
             await update.message.reply_text("您不是我们的用户，无法查询云盘信息。")
     
     else:
-        default_reply = "抱歉，我还没学会回答这个问题。\n请发送 /start 显示选择菜单。"
-        await update.message.reply_text(default_reply)
+        try:
+            ai_reply = await AI_chat(update.message.text, user_id)
+            await update.message.reply_text(ai_reply)
+        except Exception:
+            default_reply = "抱歉，我还没学会回答这个问题。\n请发送 /start 显示选择菜单。"
+            await update.message.reply_text(default_reply)
 
 async def error_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """错误处理函数"""
