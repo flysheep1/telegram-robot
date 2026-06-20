@@ -1,0 +1,9 @@
+[telegram]
+token = 
+
+[proxy]
+# 是否启用代理 (true/false)
+enabled = false
+# 代理地址，支持 http/socks5 协议
+# 格式: http://user:pass@host:port 或 socks5://user:pass@host:port
+url = 
